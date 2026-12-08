@@ -30,7 +30,7 @@ Read `src/games/water-cannon/game.ts` first: it is the pattern to copy.
      start(canvas) {
        // size the canvas from theme.canvas, add listeners, start the loop
        return () => {
-         // cancel the animation frame and remove the listeners
+         // save a finished, unrecorded round, then cancel the animation frame and remove the listeners
        };
      },
    };
@@ -40,6 +40,23 @@ Read `src/games/water-cannon/game.ts` first: it is the pattern to copy.
 
 5. **Report the score once per round** with `recordScore(ringToss.id, score)`
    from `src/carnival`, when the round ends. Never use local storage directly.
+   - **Record it where the round actually ends.** The water cannon checks for
+     `state.phase === 'over'` in its animation loop (`loop` in `start`) because
+     its round can end only inside `step`, which runs in that same frame. If a
+     round can end from a click or key (a Leave or Cash out button, say),
+     record the score in that handler, right after the state changes, not in
+     the next frame.
+   - **Guard it with a `scoreRecorded` flag** so each round is recorded once,
+     and reset the flag when a new round starts.
+   - **Never let a finished round slip away.** Record a finished round that
+     hasn't been recorded yet before a restart replaces the state, and in the
+     cleanup function `start` returns, so a quick click or leaving the booth
+     can't drop it.
+   - **Follow `saveScore` in `src/games/poker-tent/game.ts`.** It records the
+     score only when the round is over and `scoreRecorded` is false. The Poker
+     Tent calls it in `onDown` right after a button changes the state, before
+     `createState()` replaces a finished round, after a bot acts in `loop`, and
+     first thing in the function `start` returns.
 6. **Draw with the theme.** Every colour is `theme.colors.*` and every font is
    `canvasFont(...)`. If the game needs a colour the theme lacks, use the closest
    theme colour and say so in the pull request. Adding a colour to
